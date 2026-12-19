@@ -1,0 +1,45 @@
+"use strict";
+
+function getCurrentPlace() {
+    return new Promise((resolve, reject) => {
+        function fail(error) {
+            let message = "Не удалось определить местоположение.";
+            if (error?.code === 1 || error?.name === "SecurityError") {
+                message = "Доступ к геолокации запрещён.";
+            } else if (error?.code === 3) {
+                message = "Время ожидания геолокации истекло.";
+            }
+            reject(new Error(message + " Введите город вручную."));
+        }
+
+        try {
+            if (!navigator.geolocation) {
+                fail();
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(position => {
+                if (!validCoordinates(position.coords)) {
+                    fail();
+                    return;
+                }
+                const { latitude, longitude } = position.coords;
+                resolve({ name: "Моё местоположение", latitude, longitude });
+            }, fail, { timeout: 10000, maximumAge: 60000 });
+        } catch (error) {
+            fail(error);
+        }
+    });
+}
+
+async function getCityByName(name, signal) {
+    const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+    url.search = new URLSearchParams({ name, language: "ru", count: 10 });
+    const data = await requestJson(url, { signal });
+    const cities = Array.isArray(data?.results) ? data.results : [];
+    const city = cities.find(item => validCoordinates(item)
+        && item.feature_code?.startsWith("PPL")
+        && typeof item.name === "string"
+        && item.name.localeCompare(name, "ru", { sensitivity: "base" }) === 0);
+    if (!city) throw new Error("Город не найден. Проверьте название.");
+    return city;
+}
