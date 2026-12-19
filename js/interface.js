@@ -62,9 +62,11 @@ function renderSuggestions(places, cities, onSelect) {
             && first.country === second.country;
     }
 
-    const options = cities.map(city => {
+    const options = cities.map((city, index) => {
         const option = createElement("li", "", city.name);
+        option.id = "city-option-" + index;
         option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", "false");
         const namesakes = cities.filter(other => other !== city && sameRegion(city, other));
         let detail = "";
         if (namesakes.length) {
@@ -73,12 +75,29 @@ function renderSuggestions(places, cities, onSelect) {
         }
         const region = [detail, city.admin1, city.country].filter(Boolean).join(", ");
         if (region) option.append(createElement("small", "", region));
+        option.addEventListener("mousedown", event => event.preventDefault());
         option.addEventListener("click", () => onSelect(city));
         return option;
     });
     places.suggestions.replaceChildren(...options);
     places.suggestions.hidden = !options.length;
     places.input.setAttribute("aria-expanded", String(options.length > 0));
+}
+
+function highlightSuggestion(places, direction) {
+    const options = places.suggestions.children;
+    if (!options.length) return;
+    const current = places.suggestions.querySelector('[aria-selected="true"]');
+    let next;
+    if (direction > 0) {
+        next = current?.nextElementSibling ?? options[0];
+    } else {
+        next = current?.previousElementSibling ?? options[options.length - 1];
+    }
+    current?.setAttribute("aria-selected", "false");
+    next.setAttribute("aria-selected", "true");
+    places.input.setAttribute("aria-activedescendant", next.id);
+    next.scrollIntoView({ block: "nearest" });
 }
 
 function createCurrentWeather() {

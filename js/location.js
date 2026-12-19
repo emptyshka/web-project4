@@ -44,9 +44,9 @@ async function searchCities(name, signal) {
         && typeof item.name === "string" && item.name.trim());
 }
 
-async function getCityByName(name, signal) {
-    const cities = await searchCities(name, signal);
-    const city = cities.find(item => item.name.localeCompare(name, "ru", { sensitivity: "base" }) === 0);
-    if (!city) throw new Error("Город не найден. Проверьте название.");
-    return city;
+function citySelectionError(value, city) {
+    if (!value.trim()) return "Введите название города.";
+    if (value.trim().length < 2) return "Введите хотя бы две буквы названия.";
+    if (!city || value !== city.name) return "Выберите город из списка подсказок.";
+    return "";
 }
