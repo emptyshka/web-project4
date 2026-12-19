@@ -222,6 +222,7 @@ button:enabled:hover { background-color: var(--tint); border-color: var(--blue);
 }
 .forecast-day__high { color: var(--blue); }
 .weather__updated { margin-top: 36px; }
+.weather__source { color: var(--blue); text-underline-offset: 3px; }
 
 .skip-link {
     position: absolute;

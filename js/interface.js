@@ -91,6 +91,55 @@ function createForecastDay(label) {
     return { item, title, date, description, high, low };
 }
 
+// Коды погоды WMO из ответа Open-Meteo.
+const weatherDescriptions = {
+    0: "Ясно", 1: "Преимущественно ясно", 2: "Переменная облачность", 3: "Пасмурно",
+    45: "Туман", 48: "Туман с изморозью",
+    51: "Слабая морось", 53: "Морось", 55: "Сильная морось",
+    56: "Ледяная морось", 57: "Сильная ледяная морось",
+    61: "Небольшой дождь", 63: "Дождь", 65: "Сильный дождь",
+    66: "Ледяной дождь", 67: "Сильный ледяной дождь",
+    71: "Небольшой снег", 73: "Снег", 75: "Сильный снег", 77: "Снежные зёрна",
+    80: "Небольшой ливень", 81: "Ливень", 82: "Сильный ливень",
+    85: "Ливневый снег", 86: "Сильный ливневый снег",
+    95: "Гроза", 96: "Гроза с градом", 97: "Сильная гроза", 99: "Гроза с крупным градом"
+};
+
+function formatValue(value, unit, digits = 0) {
+    if (!Number.isFinite(value)) return "—";
+    const rounded = Number(value.toFixed(digits)) || 0;
+    return rounded.toLocaleString("ru-RU").replace("-", "−") + unit;
+}
+
+function renderForecast(view, forecast) {
+    const current = forecast.current;
+    view.current.temperature.textContent = formatValue(current.temperature, "°C");
+    view.current.description.textContent = weatherDescriptions[current.code] ?? "Нет описания";
+    view.current.feelsLike.textContent = formatValue(current.feelsLike, "°");
+    view.current.wind.textContent = formatValue(current.wind, " м/с", 1);
+    view.current.humidity.textContent = formatValue(current.humidity, " %");
+
+    const dateFormat = new Intl.DateTimeFormat("ru-RU", {
+        timeZone: "UTC", day: "numeric", month: "long"
+    });
+    forecast.days.forEach((day, index) => {
+        const row = view.days[index];
+        row.date.dateTime = day.date;
+        row.date.textContent = dateFormat.format(new Date(day.date));
+        row.description.textContent = weatherDescriptions[day.code] ?? "Нет описания";
+        row.high.textContent = formatValue(day.high, "°");
+        row.low.textContent = formatValue(day.low, "°");
+    });
+
+    const time = new Date(forecast.receivedAt).toLocaleTimeString("ru-RU", {
+        hour: "2-digit", minute: "2-digit"
+    });
+    const source = createElement("a", "weather__source", "Open-Meteo");
+    source.href = "https://open-meteo.com/";
+    view.updated.replaceChildren(`Обновлено в ${time} · `, source);
+    view.setState("success", "");
+}
+
 function createWeather() {
     const panel = createElement("section", "weather");
     panel.id = "weather";
