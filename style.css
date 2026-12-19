@@ -222,3 +222,117 @@ button:enabled:hover { background-color: var(--tint); border-color: var(--blue);
 }
 .forecast-day__high { color: var(--blue); }
 .weather__updated { margin-top: 36px; }
+
+.skip-link {
+    position: absolute;
+    top: 8px;
+    left: 5%;
+    z-index: 2;
+    padding: 10px 16px;
+    background: var(--paper);
+    color: var(--blue);
+    transform: translateY(-150%);
+}
+.skip-link:focus { transform: none; }
+.weather { scroll-margin-top: 12px; }
+.city-form__message, .weather__status, .forecast-day__description {
+    overflow-wrap: anywhere;
+}
+.city-form__suggestions li { min-height: 44px; }
+
+@media (max-width: 960px) {
+    .page-header { padding: 22px 0; }
+    .dashboard { grid-template-columns: minmax(0, 1fr); margin: 28px 0; gap: 28px; }
+    .places {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        column-gap: 32px;
+        min-height: 0;
+        padding: 0 0 24px;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+    }
+    .places > * { grid-column: 1; }
+    .places__title { padding: 0 0 10px; }
+    .places__locate { margin-top: 12px; }
+    .city-form {
+        grid-column: 2;
+        grid-row: 1 / span 4;
+        margin: 0;
+        padding: 0;
+        border-top: 0;
+    }
+    .city-form__input { font-size: 16px; }
+    .weather[data-state="empty"] .weather__status::before { margin-top: 28px; }
+    .current { margin: 28px 0; }
+    .current__description { font-size: 18px; }
+    .weather__updated { margin-top: 24px; }
+}
+
+@media (max-width: 680px) {
+    .page-header { flex-wrap: wrap; gap: 4px 16px; padding: 16px 0; }
+    .page-header__title { font-size: 21px; gap: 8px; }
+    .page-header__title::before { width: 32px; height: 32px; }
+    .page-header__date { font-size: 13px; }
+    .dashboard { margin: 20px 0 32px; gap: 20px; }
+    .places { display: block; padding-bottom: 20px; }
+    .places__title, .forecast__title { font-size: 19px; }
+    .places__list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .places__list li { min-width: 0; max-width: 100%; }
+    .places__list button { padding: 8px 10px; border: 1px solid var(--line); }
+    .city-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        margin-top: 18px;
+    }
+    .city-form__label, .city-form__message { grid-column: 1 / -1; margin: 0; }
+    .city-form__message:empty { display: none; }
+    .city-form__add { grid-area: 2 / 2; margin: 0; padding-inline: 12px; }
+    .city-form__input { padding-inline: 10px; }
+    .city-form__suggestions { right: auto; width: 90vw; }
+    .weather__header { gap: 12px; }
+    .weather__title { font-size: clamp(24px, 5vw, 30px); }
+    .weather__status { margin: 20px auto; font-size: 15px; }
+    .current { column-gap: 4%; grid-template-columns: 1fr 1.1fr; }
+    .current__temperature { font-size: 68px; }
+    .current__detail { padding: 10px 0; font-size: 15px; }
+    .forecast { padding-top: 18px; }
+    .forecast__days { grid-template-columns: 1fr; margin-top: 4px; }
+    .forecast-day {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: baseline;
+        gap: 4px 12px;
+        padding: 16px 0;
+    }
+    .forecast-day + .forecast-day {
+        padding-left: 0;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+    }
+    .forecast-day__title { font-size: 16px; }
+    .forecast-day__date { font-size: 14px; text-align: right; }
+    .forecast-day__description { margin: 0; font-size: 14px; }
+    .forecast-day__temperatures { margin: 0; }
+    .weather__updated { margin-top: 8px; }
+}
+
+@media (max-width: 480px) {
+    .weather__refresh { width: 46px; padding: 0; gap: 0; font-size: 0; }
+    .weather__refresh::before { width: 21px; height: 21px; }
+    .current { display: block; margin: 20px 0; }
+    .current__temperature { display: block; font-size: 84px; }
+    .current__description { margin-top: 0; }
+    .current__details { margin-top: 12px; }
+    .forecast-day__description, .forecast-day__temperatures { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}

@@ -93,11 +93,14 @@ function createForecastDay(label) {
 
 function createWeather() {
     const panel = createElement("section", "weather");
+    panel.id = "weather";
+    panel.tabIndex = -1;
     const header = createElement("header", "weather__header");
     const title = createElement("h2", "weather__title", "Прогноз погоды");
     title.id = "weather-title";
     panel.setAttribute("aria-labelledby", title.id);
     const refresh = createButton("Обновить", "weather__refresh");
+    refresh.setAttribute("aria-label", "Обновить погоду");
     header.append(title, refresh);
 
     const status = createElement("p", "weather__status");
@@ -125,6 +128,8 @@ function createWeather() {
 }
 
 function createInterface() {
+    const skipLink = createElement("a", "skip-link", "Перейти к прогнозу");
+    skipLink.href = "#weather";
     const header = createElement("header", "page-header");
     const date = createElement("time", "page-header__date");
     const today = new Date();
@@ -137,6 +142,6 @@ function createInterface() {
     const places = createPlaces();
     const weather = createWeather();
     main.append(places.panel, weather.panel);
-    document.body.append(header, main);
+    document.body.append(skipLink, header, main);
     return { places, weather };
 }
