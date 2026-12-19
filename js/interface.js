@@ -53,7 +53,32 @@ function createPlaces() {
     field.append(input, suggestions);
     form.append(label, field, message, add);
     panel.append(title, empty, list, locate, form);
-    return { panel, list, empty, locate, form, input, suggestions, message, add };
+    return { panel, list, empty, locate, form, field, input, suggestions, message, add };
+}
+
+function renderSuggestions(places, cities, onSelect) {
+    function sameRegion(first, second) {
+        return first.name === second.name && first.admin1 === second.admin1
+            && first.country === second.country;
+    }
+
+    const options = cities.map(city => {
+        const option = createElement("li", "", city.name);
+        option.setAttribute("role", "option");
+        const namesakes = cities.filter(other => other !== city && sameRegion(city, other));
+        let detail = "";
+        if (namesakes.length) {
+            detail = city.admin2 && !namesakes.some(other => other.admin2 === city.admin2)
+                ? city.admin2 : [city.latitude, city.longitude].join(", ");
+        }
+        const region = [detail, city.admin1, city.country].filter(Boolean).join(", ");
+        if (region) option.append(createElement("small", "", region));
+        option.addEventListener("click", () => onSelect(city));
+        return option;
+    });
+    places.suggestions.replaceChildren(...options);
+    places.suggestions.hidden = !options.length;
+    places.input.setAttribute("aria-expanded", String(options.length > 0));
 }
 
 function createCurrentWeather() {

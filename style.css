@@ -114,6 +114,7 @@ button:enabled:hover { background-color: var(--tint); border-color: var(--blue);
 .city-form__input::placeholder { color: var(--muted); }
 .city-form__input[aria-invalid="true"] { border-color: var(--error); }
 .city-form__message:not(:empty) { margin-top: 8px; color: var(--error); }
+.city-form__field[aria-busy="true"] + .city-form__message { color: var(--muted); }
 .city-form__suggestions {
     position: absolute;
     z-index: 1;
@@ -125,6 +126,7 @@ button:enabled:hover { background-color: var(--tint); border-color: var(--blue);
     background: white;
 }
 .city-form__suggestions li { padding: 10px 14px; cursor: pointer; overflow-wrap: anywhere; }
+.city-form__suggestions small { display: block; color: var(--muted); margin-top: 2px; }
 .city-form__suggestions li:hover, .city-form__suggestions [aria-selected="true"] {
     background: var(--tint);
 }

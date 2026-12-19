@@ -31,15 +31,22 @@ function getCurrentPlace() {
     });
 }
 
-async function getCityByName(name, signal) {
+async function searchCities(name, signal) {
     const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
     url.search = new URLSearchParams({ name, language: "ru", count: 10 });
     const data = await requestJson(url, { signal });
-    const cities = Array.isArray(data?.results) ? data.results : [];
-    const city = cities.find(item => validCoordinates(item)
-        && item.feature_code?.startsWith("PPL")
-        && typeof item.name === "string"
-        && item.name.localeCompare(name, "ru", { sensitivity: "base" }) === 0);
+    if (!data || typeof data !== "object" || Array.isArray(data)
+        || (data.results !== undefined && !Array.isArray(data.results))) {
+        throw new Error("Не удалось прочитать список городов.");
+    }
+    return (data.results ?? []).filter(item => validCoordinates(item)
+        && typeof item.feature_code === "string" && item.feature_code.startsWith("PPL")
+        && typeof item.name === "string" && item.name.trim());
+}
+
+async function getCityByName(name, signal) {
+    const cities = await searchCities(name, signal);
+    const city = cities.find(item => item.name.localeCompare(name, "ru", { sensitivity: "base" }) === 0);
     if (!city) throw new Error("Город не найден. Проверьте название.");
     return city;
 }
