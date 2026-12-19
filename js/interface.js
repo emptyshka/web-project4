@@ -126,7 +126,13 @@ function createWeather() {
 
 function createInterface() {
     const header = createElement("header", "page-header");
-    header.append(createElement("h1", "page-header__title", "Метеосводка"));
+    const date = createElement("time", "page-header__date");
+    const today = new Date();
+    date.dateTime = today.toLocaleDateString("sv-SE");
+    date.textContent = today.toLocaleDateString("ru-RU", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric"
+    });
+    header.append(createElement("h1", "page-header__title", "Метеосводка"), date);
     const main = createElement("main", "dashboard");
     const places = createPlaces();
     const weather = createWeather();
