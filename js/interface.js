@@ -217,7 +217,7 @@ function createWeather() {
     title.id = "weather-title";
     panel.setAttribute("aria-labelledby", title.id);
     const refresh = createButton("Обновить", "weather__refresh");
-    refresh.setAttribute("aria-label", "Обновить погоду");
+    refresh.setAttribute("aria-label", "Обновить погоду для всех мест");
     header.append(title, refresh);
 
     const status = createElement("p", "weather__status");
@@ -241,7 +241,7 @@ function createWeather() {
         refresh.disabled = state === "empty" || state === "loading";
     }
 
-    return { panel, title, refresh, current, days, updated, setState };
+    return { panel, title, refresh, status, current, days, updated, setState };
 }
 
 function createInterface() {

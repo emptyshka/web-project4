@@ -3,6 +3,8 @@
 const { places, weather } = createInterface();
 const { locations, active: restoredPlace, message: storageWarning } = loadPlaces();
 const forecasts = new WeakMap();
+const updating = new Set();
+const refreshErrors = new Map();
 
 let placeRequest;
 let forecastRequest;
@@ -12,11 +14,62 @@ let searchRequest;
 let selectedCity;
 let suggestions = [];
 
-async function showForecast(place, refresh = false) {
+function updateRefreshStatus() {
+    const state = weather.panel.dataset.state;
+    weather.refresh.disabled = updating.size > 0 || state === "loading" || state === "empty";
+    if (state !== "success") return;
+
+    if (updating.size) {
+        weather.status.textContent = "Обновляем погоду для всех мест…";
+    } else if (refreshErrors.size) {
+        const all = [...locations.values()];
+        const failed = [...refreshErrors.keys()].map(place => placeLabel(place, all));
+        const warning = refreshErrors.has(currentPlace) ? " Показан предыдущий прогноз." : "";
+        weather.status.textContent = "Не удалось обновить прогноз (" + failed.join(", ")
+            + ")." + warning + " Нажмите «Обновить», чтобы повторить.";
+    } else {
+        weather.status.textContent = "";
+    }
+}
+
+async function refreshAll() {
+    if (updating.size || !currentPlace) return;
+    const batch = [...locations.values()];
+    refreshErrors.clear();
+    for (const place of batch) updating.add(place);
+    if (!forecasts.has(currentPlace)) weather.setState("loading", "Обновляем прогноз…");
+    updateRefreshStatus();
+
+    await Promise.all(batch.map(async place => {
+        try {
+            const forecast = await getForecast(place);
+            forecasts.set(place, forecast);
+        } catch (error) {
+            if (locations.get(placeKey(place)) === place) refreshErrors.set(place, error.message);
+        } finally {
+            updating.delete(place);
+        }
+        // Пока загружался прогноз, пользователь мог переключиться на другой город.
+        if (place === currentPlace) showForecast(place);
+    }));
+    updateRefreshStatus();
+}
+
+async function showForecast(place) {
     forecastRequest?.abort();
     weather.title.textContent = placeLabel(place, [...locations.values()]);
-    if (!refresh && forecasts.has(place)) {
+    if (forecasts.has(place)) {
         renderForecast(weather, forecasts.get(place));
+        updateRefreshStatus();
+        return;
+    }
+    if (updating.has(place)) {
+        weather.setState("loading", "Обновляем прогноз…");
+        return;
+    }
+    if (refreshErrors.has(place)) {
+        weather.setState("error", refreshErrors.get(place));
+        updateRefreshStatus();
         return;
     }
 
@@ -32,6 +85,7 @@ async function showForecast(place, refresh = false) {
     } catch (error) {
         if (!request.signal.aborted) weather.setState("error", error.message);
     }
+    if (!request.signal.aborted) updateRefreshStatus();
 }
 
 function updatePlaceList() {
@@ -124,6 +178,7 @@ async function choosePlace(city, save = true) {
             setCityError("Этот город уже есть в списке «Мои места».");
             return;
         }
+        refreshErrors.delete(locations.get(key));
         locations.set(key, place);
         updatePlaceList();
         places.input.value = "";
@@ -198,7 +253,7 @@ places.form.addEventListener("submit", event => {
     places.input.focus();
 });
 places.locate.addEventListener("click", () => choosePlace());
-weather.refresh.addEventListener("click", () => showForecast(currentPlace, true));
+weather.refresh.addEventListener("click", refreshAll);
 
 places.storageMessage.textContent = storageWarning || "";
 if (restoredPlace) {
