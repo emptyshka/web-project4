@@ -23,12 +23,17 @@ function getCurrentPlace() {
                     return;
                 }
                 const { latitude, longitude } = position.coords;
-                resolve({ name: "Моё местоположение", latitude, longitude });
-            }, fail, { timeout: 10000, maximumAge: 60000 });
+                resolve({ id: "current", name: "Моё местоположение", latitude, longitude });
+            }, fail, { timeout: 10000, maximumAge: 0 });
         } catch (error) {
             fail(error);
         }
     });
+}
+
+function placeKey(place) {
+    if (place.id === "current") return "current";
+    return place.id != null ? "city:" + place.id : "coords:" + place.latitude + "," + place.longitude;
 }
 
 async function searchCities(name, signal) {

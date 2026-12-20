@@ -56,24 +56,46 @@ function createPlaces() {
     return { panel, list, empty, locate, form, field, input, suggestions, message, add };
 }
 
-function renderSuggestions(places, cities, onSelect) {
-    function sameRegion(first, second) {
-        return first.name === second.name && first.admin1 === second.admin1
-            && first.country === second.country;
+function regionLabel(city, cities) {
+    const namesakes = cities.filter(other => other !== city && other.name === city.name
+        && other.admin1 === city.admin1 && other.country === city.country);
+    let detail = "";
+    if (namesakes.length) {
+        detail = city.admin2 && !namesakes.some(other => other.admin2 === city.admin2)
+            ? city.admin2 : [city.latitude, city.longitude].join(", ");
     }
+    return [detail, city.admin1, city.country].filter(Boolean).join(", ");
+}
 
+function placeLabel(place, locations) {
+    if (!locations.some(other => other !== place && other.name === place.name)) return place.name;
+    return [place.name, regionLabel(place, locations)].filter(Boolean).join(", ");
+}
+
+function renderPlaceList(places, locations, onSelect) {
+    const items = locations.map(place => {
+        const item = createElement("li");
+        const button = createButton(placeLabel(place, locations));
+        button.dataset.key = placeKey(place);
+        button.setAttribute("aria-controls", "weather");
+        button.addEventListener("click", () => onSelect(place));
+        item.append(button);
+        return item;
+    });
+    places.empty.hidden = items.length > 0;
+    places.list.replaceChildren(...items);
+    if (locations.some(place => place.id === "current")) {
+        places.locate.textContent = "Уточнить местоположение";
+    }
+}
+
+function renderSuggestions(places, cities, onSelect) {
     const options = cities.map((city, index) => {
         const option = createElement("li", "", city.name);
         option.id = "city-option-" + index;
         option.setAttribute("role", "option");
         option.setAttribute("aria-selected", "false");
-        const namesakes = cities.filter(other => other !== city && sameRegion(city, other));
-        let detail = "";
-        if (namesakes.length) {
-            detail = city.admin2 && !namesakes.some(other => other.admin2 === city.admin2)
-                ? city.admin2 : [city.latitude, city.longitude].join(", ");
-        }
-        const region = [detail, city.admin1, city.country].filter(Boolean).join(", ");
+        const region = regionLabel(city, cities);
         if (region) option.append(createElement("small", "", region));
         option.addEventListener("mousedown", event => event.preventDefault());
         option.addEventListener("click", () => onSelect(city));

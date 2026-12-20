@@ -1,6 +1,8 @@
 "use strict";
 
 const { places, weather } = createInterface();
+const locations = new Map();
+const forecasts = new WeakMap();
 
 let placeRequest;
 let forecastRequest;
@@ -10,19 +12,34 @@ let searchRequest;
 let selectedCity;
 let suggestions = [];
 
-async function showForecast(place) {
+async function showForecast(place, refresh = false) {
     forecastRequest?.abort();
+    weather.title.textContent = placeLabel(place, [...locations.values()]);
+    if (!refresh && forecasts.has(place)) {
+        renderForecast(weather, forecasts.get(place));
+        return;
+    }
+
     const request = new AbortController();
     forecastRequest = request;
-    weather.title.textContent = place.name;
     weather.setState("loading", "Загружаем прогноз…");
 
     try {
         const forecast = await getForecast(place, { signal: request.signal });
-        if (!request.signal.aborted) renderForecast(weather, forecast);
+        if (request.signal.aborted) return;
+        forecasts.set(place, forecast);
+        renderForecast(weather, forecast);
     } catch (error) {
         if (!request.signal.aborted) weather.setState("error", error.message);
     }
+}
+
+function activatePlace(place) {
+    currentPlace = place;
+    for (const button of places.list.querySelectorAll("button")) {
+        button.setAttribute("aria-current", String(button.dataset.key === placeKey(place)));
+    }
+    showForecast(place);
 }
 
 function closeSuggestions() {
@@ -94,12 +111,19 @@ async function choosePlace(city) {
         const place = city ?? await getCurrentPlace();
         // Запрос геолокации нельзя отменить. После ручного ввода игнорируем его ответ.
         if (request.signal.aborted) return;
-        currentPlace = place;
-        places.empty.hidden = true;
-        places.list.replaceChildren(createElement("li", "", place.name));
+        const key = placeKey(place);
+        if (city && locations.has(key)) {
+            setCityError("Этот город уже есть в списке «Мои места».");
+            return;
+        }
+        locations.set(key, place);
+        renderPlaceList(places, [...locations.values()], item => {
+            cancelPlaceRequest();
+            activatePlace(item);
+        });
         places.input.value = "";
         selectedCity = null;
-        showForecast(place);
+        activatePlace(place);
     } catch (error) {
         if (request.signal.aborted) return;
         if (!currentPlace) weather.setState("empty", "Место для прогноза пока не выбрано.");
@@ -169,6 +193,6 @@ places.form.addEventListener("submit", event => {
     places.input.focus();
 });
 places.locate.addEventListener("click", () => choosePlace());
-weather.refresh.addEventListener("click", () => showForecast(currentPlace));
+weather.refresh.addEventListener("click", () => showForecast(currentPlace, true));
 
 choosePlace();
