@@ -22,6 +22,8 @@ function createPlaces() {
     const list = createElement("ul", "places__list");
     const empty = createElement("p", "places__empty", "Список городов пока пуст.");
     const locate = createButton("Моё местоположение", "places__locate");
+    const storageMessage = createElement("p", "places__notice");
+    storageMessage.setAttribute("role", "status");
 
     const form = createElement("form", "city-form");
     const label = createElement("label", "city-form__label", "Добавить город");
@@ -52,8 +54,8 @@ function createPlaces() {
     const field = createElement("div", "city-form__field");
     field.append(input, suggestions);
     form.append(label, field, message, add);
-    panel.append(title, empty, list, locate, form);
-    return { panel, list, empty, locate, form, field, input, suggestions, message, add };
+    panel.append(title, empty, list, locate, storageMessage, form);
+    return { panel, list, empty, locate, storageMessage, form, field, input, suggestions, message, add };
 }
 
 function regionLabel(city, cities) {

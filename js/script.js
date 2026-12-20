@@ -1,7 +1,7 @@
 "use strict";
 
 const { places, weather } = createInterface();
-const locations = new Map();
+const { locations, active: restoredPlace, message: storageWarning } = loadPlaces();
 const forecasts = new WeakMap();
 
 let placeRequest;
@@ -34,8 +34,16 @@ async function showForecast(place, refresh = false) {
     }
 }
 
-function activatePlace(place) {
+function updatePlaceList() {
+    renderPlaceList(places, [...locations.values()], item => {
+        cancelPlaceRequest();
+        activatePlace(item);
+    });
+}
+
+function activatePlace(place, save = true) {
     currentPlace = place;
+    if (save) places.storageMessage.textContent = savePlaces(locations, place);
     for (const button of places.list.querySelectorAll("button")) {
         button.setAttribute("aria-current", String(button.dataset.key === placeKey(place)));
     }
@@ -97,7 +105,7 @@ function cancelPlaceRequest() {
     if (!currentPlace) weather.setState("empty", "Введите город или определите местоположение.");
 }
 
-async function choosePlace(city) {
+async function choosePlace(city, save = true) {
     closeSuggestions();
     suggestions = [];
     cancelPlaceRequest();
@@ -117,13 +125,10 @@ async function choosePlace(city) {
             return;
         }
         locations.set(key, place);
-        renderPlaceList(places, [...locations.values()], item => {
-            cancelPlaceRequest();
-            activatePlace(item);
-        });
+        updatePlaceList();
         places.input.value = "";
         selectedCity = null;
-        activatePlace(place);
+        activatePlace(place, save);
     } catch (error) {
         if (request.signal.aborted) return;
         if (!currentPlace) weather.setState("empty", "Место для прогноза пока не выбрано.");
@@ -195,4 +200,11 @@ places.form.addEventListener("submit", event => {
 places.locate.addEventListener("click", () => choosePlace());
 weather.refresh.addEventListener("click", () => showForecast(currentPlace, true));
 
-choosePlace();
+places.storageMessage.textContent = storageWarning || "";
+if (restoredPlace) {
+    updatePlaceList();
+    activatePlace(restoredPlace, false);
+} else {
+    // Не перезаписываем повреждённые данные при автоматическом запуске.
+    choosePlace(null, !storageWarning);
+}

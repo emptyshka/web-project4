@@ -81,7 +81,9 @@ button:enabled:hover { background-color: var(--tint); border-color: var(--blue);
     font-weight: 600;
 }
 .places__title { padding: 8px 0 18px; }
-.places__empty, .city-form__message, .weather__updated {
+.places__notice:empty { display: none; }
+.places__notice { margin-top: 12px; }
+.places__empty, .places__notice, .city-form__message, .weather__updated {
     color: var(--muted);
     font-size: 14px;
 }
