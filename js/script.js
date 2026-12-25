@@ -93,6 +93,13 @@ function updatePlaceList() {
         cancelPlaceRequest();
         activatePlace(item);
     });
+    setLocationProgress();
+}
+
+function setLocationProgress(label) {
+    places.locate.disabled = Boolean(label);
+    places.locate.textContent = label || (locations.has("current")
+        ? "Уточнить местоположение" : "Моё местоположение");
 }
 
 function activatePlace(place, save = true) {
@@ -153,7 +160,8 @@ async function loadSuggestions(name) {
 
 function cancelPlaceRequest() {
     placeRequest?.abort();
-    places.locate.disabled = false;
+    setLocationProgress();
+    places.showLocationError();
     places.add.disabled = false;
     setCityError("");
     if (!currentPlace) weather.setState("empty", "Введите город или определите местоположение.");
@@ -165,12 +173,17 @@ async function choosePlace(city, save = true) {
     cancelPlaceRequest();
     const request = new AbortController();
     placeRequest = request;
-    places.locate.disabled = !city;
     places.add.disabled = true;
-    if (!currentPlace && !city) weather.setState("loading", "Определяем местоположение…");
+    if (!city) {
+        setLocationProgress("Определяем место…");
+        if (!currentPlace) weather.setState("loading", "Определяем местоположение…");
+    }
 
     try {
-        const place = city ?? await getCurrentPlace();
+        const place = city ?? await getCurrentPlace({
+            signal: request.signal,
+            onRetry: () => setLocationProgress("Повторяем запрос…")
+        });
         // Запрос геолокации нельзя отменить. После ручного ввода игнорируем его ответ.
         if (request.signal.aborted) return;
         const key = placeKey(place);
@@ -187,11 +200,12 @@ async function choosePlace(city, save = true) {
     } catch (error) {
         if (request.signal.aborted) return;
         if (!currentPlace) weather.setState("empty", "Место для прогноза пока не выбрано.");
-        places.message.textContent = error.message;
-        places.input.focus();
+        if (city) places.message.textContent = error.message;
+        else places.showLocationError(error);
+        if (!currentPlace) places.input.focus();
     } finally {
         if (!request.signal.aborted) {
-            places.locate.disabled = false;
+            setLocationProgress();
             places.add.disabled = false;
         }
     }

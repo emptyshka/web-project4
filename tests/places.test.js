@@ -45,12 +45,74 @@ test("Для добавления нужен выбранный город с н
     assert.equal(citySelectionError("Мирный", first), "");
 });
 
-test("При отказе в геолокации или таймауте предлагается ручной ввод", async () => {
+test("Отказ и таймаут не вызывают повторного запроса, недоступность — только один", async () => {
     for (const code of [1, 2, 3]) {
-        const geolocation = { getCurrentPosition: (success, fail) => fail({ code }) };
-        const app = loadApp({ navigator: { geolocation } });
-        await assert.rejects(app.getCurrentPlace(), /Введите город вручную/);
+        let calls = 0;
+        const geolocation = { getCurrentPosition(success, fail) {
+            calls++;
+            fail({ code, message: "Test error" });
+        } };
+        const app = loadApp({ navigator: { geolocation }, setTimeout(fn, ms) { if (ms === 1500) fn(); } });
+        await assert.rejects(app.getCurrentPlace(), error => {
+            assert.match(error.message, /Введите город вручную/);
+            assert.equal(error.details, `Код ошибки ${code} · Попыток: ${calls} · Test error`);
+            return true;
+        });
+        assert.equal(calls, code === 2 ? 2 : 1);
     }
+});
+
+test("Повторный запрос использует остаток 30 секунд и принимает недавние координаты", async () => {
+    let now = 0;
+    const options = [];
+    const geolocation = { getCurrentPosition(success, fail, settings) {
+        options.push(settings);
+        if (options.length === 1) {
+            now += 5000;
+            fail({ code: 2 });
+        } else {
+            success({ coords: first });
+        }
+    } };
+    const app = loadApp({
+        navigator: { geolocation }, Date: { now: () => now },
+        setTimeout(fn, delay) {
+            if (delay === 1500) { now += delay; fn(); }
+        }
+    });
+    const place = await app.getCurrentPlace();
+    assert.equal(place.id, "current");
+    assert.equal(place.latitude, first.latitude);
+    assert.deepEqual(options.map(x => x.timeout), [30000, 23500]);
+    assert.deepEqual(options.map(x => x.maximumAge), [0, 60000]);
+});
+
+test("После отмены во время паузы повторной геолокации нет", async () => {
+    const controller = new AbortController();
+    let calls = 0;
+    const app = loadApp({
+        navigator: { geolocation: { getCurrentPosition(ok, fail) { calls++; fail({ code: 2 }); } } },
+        setTimeout(fn, delay) {
+            if (delay === 1500) { controller.abort(); fn(); }
+        }
+    });
+    await assert.rejects(app.getCurrentPlace({ signal: controller.signal }), { name: "AbortError" });
+    assert.equal(calls, 1);
+});
+
+test("Если браузер молчит, приложение завершает ожидание через 30 секунд", async () => {
+    let timeout;
+    let reply;
+    const app = loadApp({
+        navigator: { geolocation: { getCurrentPosition(ok) { reply = ok; } } },
+        Date: { now: () => 0 },
+        setTimeout(fn, delay) { timeout = { fn, delay }; }
+    });
+    const pending = app.getCurrentPlace();
+    assert.equal(timeout.delay, 30000);
+    timeout.fn();
+    reply({ coords: first });
+    await assert.rejects(pending, error => /Браузер не ответил/.test(error.details));
 });
 
 function memoryStorage() {

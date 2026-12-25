@@ -22,6 +22,21 @@ function createPlaces() {
     const list = createElement("ul", "places__list");
     const empty = createElement("p", "places__empty", "Список городов пока пуст.");
     const locate = createButton("Моё местоположение", "places__locate");
+    locate.setAttribute("aria-live", "polite");
+    const locationMessage = createElement("p", "places__notice places__error");
+    locationMessage.setAttribute("role", "status");
+    const details = createElement("details", "places__details");
+    const reason = createElement("p");
+    details.append(createElement("summary", "", "Подробнее об ошибке"), reason);
+    details.hidden = true;
+
+    function showLocationError(error) {
+        locationMessage.textContent = error?.message || "";
+        reason.textContent = error?.details || "";
+        details.open = false;
+        details.hidden = !reason.textContent;
+    }
+
     const storageMessage = createElement("p", "places__notice");
     storageMessage.setAttribute("role", "status");
 
@@ -54,8 +69,9 @@ function createPlaces() {
     const field = createElement("div", "city-form__field");
     field.append(input, suggestions);
     form.append(label, field, message, add);
-    panel.append(title, empty, list, locate, storageMessage, form);
-    return { panel, list, empty, locate, storageMessage, form, field, input, suggestions, message, add };
+    panel.append(title, empty, list, locate, locationMessage, details, storageMessage, form);
+    return { panel, list, empty, locate, showLocationError, storageMessage,
+        form, field, input, suggestions, message, add };
 }
 
 function regionLabel(city, cities) {
@@ -86,9 +102,6 @@ function renderPlaceList(places, locations, onSelect) {
     });
     places.empty.hidden = items.length > 0;
     places.list.replaceChildren(...items);
-    if (locations.some(place => place.id === "current")) {
-        places.locate.textContent = "Уточнить местоположение";
-    }
 }
 
 function renderSuggestions(places, cities, onSelect) {

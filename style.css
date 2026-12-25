@@ -106,6 +106,21 @@ button:enabled:hover { background-color: var(--tint); border-color: var(--blue);
 .places__locate::before {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%2328638e' stroke-width='1.8' fill='none'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3Cpath d='M12 1v4m0 14v4M1 12h4m14 0h4'/%3E%3C/svg%3E");
 }
+.places__locate:disabled { opacity: 1; background: var(--tint); cursor: progress; }
+.places__locate:disabled::before {
+    background: none;
+    flex-shrink: 0;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .places__locate:disabled::before { animation: locate-spin .85s linear infinite; }
+}
+@keyframes locate-spin { to { transform: rotate(360deg); } }
+.places__error { color: var(--error); }
+.places__details { margin-top: 6px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.places__details summary { cursor: pointer; color: var(--blue); }
 .weather__refresh::before {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2328638e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 5v6h-6m6 0a8 8 0 1 0-2 6'/%3E%3C/svg%3E");
 }

@@ -138,7 +138,7 @@ if (live) {
         const { page, requests } = await openApp(t, { allowed: false });
         const input = page.locator("#city");
         await page.locator("#city:focus").waitFor();
-        assert.match(await page.locator("#city-message").innerText(), /запрещён/);
+        assert.match(await page.locator(".places__error").innerText(), /запрещён/);
         await input.fill("Неизвестный");
         await page.getByText(/Города не найдены/).waitFor();
         await input.press("Enter");
@@ -156,6 +156,48 @@ if (live) {
         assert.equal(await input.inputValue(), "Казань");
         await input.press("Enter");
         await checkWeather(page, "Казань", 11);
+    });
+
+    test("Геолокация с выбранным городом, повторная попытка и диагностика", async t => {
+        const { page, requests } = await openApp(t, { allowed: false });
+        await page.locator(".places__error").waitFor();
+        await addCity(page, "Казань");
+        await checkWeather(page, "Казань", 11);
+        await page.evaluate(() => {
+            navigator.geolocation.getCurrentPosition = (ok, fail) => {
+                window.failLocation = () => fail({ code: 2, message: "Position unavailable" });
+            };
+        });
+        const button = page.locator(".places__locate");
+        await button.click();
+        assert.equal(await button.isDisabled(), true);
+        assert.match(await button.innerText(), /Определяем/);
+        await page.evaluate(() => {
+            navigator.geolocation.getCurrentPosition = (ok, fail) => fail({ code: 2, message: "Unavailable" });
+            window.failLocation();
+        });
+        await page.getByText("Повторяем запрос…").waitFor();
+        await page.locator(".places__error").waitFor();
+        await page.getByText("Подробнее об ошибке").click();
+        assert.match(await page.locator(".places__details p").innerText(), /Код ошибки 2 · Попыток: 2 · Unavailable/);
+        assert.equal(await button.isEnabled(), true);
+        await checkWeather(page, "Казань", 11);
+        assert.deepEqual(requests, ["55.79"]);
+    });
+
+    test("Ручной выбор отменяет геолокацию и сохраняет выбранный прогноз", async t => {
+        const { page, requests } = await openApp(t);
+        await checkWeather(page, "Моё местоположение", 10);
+        await page.evaluate(() => {
+            navigator.geolocation.getCurrentPosition = ok => { window.finishLocation = ok; };
+        });
+        await page.locator(".places__locate").click();
+        await addCity(page, "Москва");
+        await checkWeather(page, "Москва", 12);
+        await page.evaluate(coords => window.finishLocation({ coords }), location);
+        await checkWeather(page, "Москва", 12);
+        assert.equal(await page.locator(".places__locate").innerText(), "Уточнить местоположение");
+        assert.deepEqual(requests, ["59.94", "55.75"]);
     });
 
     test("Геолокация, два города, защита от дублей и восстановление после перезагрузки", async t => {
