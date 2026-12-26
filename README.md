@@ -4,6 +4,8 @@
 
 [Открыть приложение](https://emptyshka.github.io/web-project4/) · [Репозиторий](https://github.com/emptyshka/web-project4)
 
+[Видеодемонстрация](video/demo.mov)
+
 ## Возможности
 
 - Определение местоположения с разрешения пользователя и ручной выбор города.
